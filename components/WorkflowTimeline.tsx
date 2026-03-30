@@ -9,6 +9,7 @@ export interface TimelineStage {
 interface WorkflowTimelineProps {
   stages: TimelineStage[];
   isRunning: boolean;
+  compactWhenComplete?: boolean;
 }
 
 function statusStyles(status: TimelineStage["status"]) {
@@ -34,7 +35,64 @@ function indicator(status: TimelineStage["status"]) {
   return "○";
 }
 
-export function WorkflowTimeline({ stages, isRunning }: WorkflowTimelineProps) {
+export function WorkflowTimeline({
+  stages,
+  isRunning,
+  compactWhenComplete,
+}: WorkflowTimelineProps) {
+  const completedCount = stages.filter((stage) => stage.status === "completed").length;
+  const hasError = stages.some((stage) => stage.status === "error");
+  const hasActive = stages.some((stage) => stage.status === "active");
+  const hasStarted = stages.some((stage) => stage.status !== "pending");
+  const isComplete = hasStarted && !hasActive;
+
+  if (compactWhenComplete && isComplete && !isRunning) {
+    return (
+      <section className="rounded-3xl border border-amber-200/70 bg-white/90 p-5 shadow-[0_10px_24px_rgba(193,115,22,0.07)] sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold tracking-tight text-zinc-900">Workflow run summary</h3>
+          <span
+            className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${
+              hasError ? "bg-rose-100 text-rose-700" : "bg-amber-200 text-amber-900"
+            }`}
+          >
+            {hasError ? "Attention needed" : "Completed"}
+          </span>
+        </div>
+
+        <p className="mt-2 text-xs text-zinc-600">
+          {completedCount}/{WORKFLOW_STAGES.length} stages completed. Expand for full run details.
+        </p>
+
+        <details className="mt-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-3 py-2.5">
+          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-zinc-700 marker:text-amber-700">
+            View stage details
+          </summary>
+          <ol className="mt-3 space-y-2.5">
+            {WORKFLOW_STAGES.map((stage) => {
+              const current = stages.find((item) => item.id === stage.id);
+              const status = current?.status ?? "pending";
+              return (
+                <li
+                  key={stage.id}
+                  className={`rounded-xl border px-3 py-2 text-xs transition ${statusStyles(status)}`}
+                >
+                  <div className="flex items-start gap-2">
+                    <span className="font-semibold">{indicator(status)}</span>
+                    <div>
+                      <p className="font-semibold">{stage.label}</p>
+                      <p className="opacity-85">{current?.detail || stage.description}</p>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </details>
+      </section>
+    );
+  }
+
   return (
     <section className="rounded-3xl border border-amber-200/70 bg-white/90 p-6 shadow-[0_14px_36px_rgba(193,115,22,0.08)] sm:p-8">
       <div className="mb-5 flex items-center justify-between">

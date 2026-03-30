@@ -53,6 +53,29 @@ function calculateScores(audit: AuditResult) {
   };
 }
 
+function concernLevel(score: number, inverse?: boolean) {
+  const normalizedRisk = inverse ? score : 100 - score;
+
+  if (normalizedRisk >= 60) {
+    return {
+      label: "High concern",
+      className: "bg-amber-300 text-amber-950",
+    };
+  }
+
+  if (normalizedRisk >= 38) {
+    return {
+      label: "Moderate concern",
+      className: "bg-amber-200 text-amber-900",
+    };
+  }
+
+  return {
+    label: "Low concern",
+    className: "bg-yellow-100 text-amber-800",
+  };
+}
+
 function ScoreCard({
   title,
   score,
@@ -76,6 +99,8 @@ function ScoreCard({
         ? "Fair"
         : "Weak";
 
+  const concern = concernLevel(score, inverse);
+
   return (
     <div className="rounded-2xl border border-amber-300/70 bg-amber-100/80 p-4 shadow-[0_10px_24px_rgba(180,100,18,0.12)]">
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-800">{title}</p>
@@ -85,18 +110,25 @@ function ScoreCard({
           {band}
         </span>
       </div>
-      <p className="mt-2 text-xs leading-5 text-amber-900/85">{helper}</p>
+      <div className="mt-2.5 flex items-center justify-between gap-3">
+        <p className="text-xs leading-5 text-amber-900/85">{helper}</p>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${concern.className}`}>
+          {concern.label}
+        </span>
+      </div>
     </div>
   );
 }
 
 function Card({
   title,
+  subtitle,
   children,
   onCopy,
   className,
 }: {
   title: string;
+  subtitle?: string;
   children: React.ReactNode;
   onCopy: () => void;
   className?: string;
@@ -105,8 +137,11 @@ function Card({
     <article
       className={`rounded-3xl border border-amber-200/70 bg-white/95 p-5 shadow-[0_12px_30px_rgba(193,115,22,0.08)] sm:p-6 ${className ?? ""}`}
     >
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h4 className="text-base font-semibold tracking-tight text-zinc-900">{title}</h4>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h4 className="text-base font-semibold tracking-tight text-zinc-900">{title}</h4>
+          {subtitle ? <p className="mt-1 text-xs text-zinc-500">{subtitle}</p> : null}
+        </div>
         <button
           type="button"
           onClick={onCopy}
@@ -125,52 +160,10 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
 
   return (
     <section className="space-y-5">
-      <Card
-        title="Executive readiness snapshot"
-        onCopy={() =>
-          onCopySection(
-            "Executive readiness snapshot",
-            `Discovery readiness: ${scores.discoveryReadiness}\nCitation readiness: ${scores.citationReadiness}\nCompetitive position: ${scores.competitivePosition}\nContent coverage: ${scores.contentCoverage}\nUrgency: ${scores.urgency}`,
-          )
-        }
-      >
-        <p className="mb-4 text-xs text-zinc-500">
-          Directional audit scores inferred from model outputs and confidence signals. Use for prioritization,
-          not as exact ranking truth.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <ScoreCard
-            title="Discovery readiness"
-            score={scores.discoveryReadiness}
-            helper="How likely your current assets can be found for core intent themes."
-          />
-          <ScoreCard
-            title="Citation readiness"
-            score={scores.citationReadiness}
-            helper="How likely your content can support answer-ready, citable statements."
-          />
-          <ScoreCard
-            title="Competitive position"
-            score={scores.competitivePosition}
-            helper="Relative position signal against competitor framing in your category."
-          />
-          <ScoreCard
-            title="Content coverage"
-            score={scores.contentCoverage}
-            helper="How complete your page coverage appears across key discovery needs."
-          />
-          <ScoreCard
-            title="Urgency level"
-            score={scores.urgency}
-            helper="Higher score means higher urgency to close discovery and citation gaps."
-            inverse
-          />
-        </div>
-      </Card>
-
       <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
         <Card
-          title="What to fix first"
+          title="What to fix first (AIO + SEO action plan)"
+          subtitle="Immediate actions to improve search visibility, AI answer presence, and citation readiness."
           onCopy={() =>
             onCopySection(
               "What to fix first",
@@ -200,7 +193,8 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
         </Card>
 
         <Card
-          title="Pages/content to create or improve"
+          title="Pages/content to improve first"
+          subtitle="Highest-leverage coverage gaps for discovery visibility and answer citations."
           onCopy={() =>
             onCopySection(
               "Pages to create or improve",
@@ -225,9 +219,50 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
         </Card>
       </div>
 
+      <Card
+        title="AIO + SEO readiness snapshot"
+        subtitle="Directional scoreboard for discoverability, search visibility, AI answer presence, and citation confidence."
+        onCopy={() =>
+          onCopySection(
+            "AIO + SEO readiness snapshot",
+            `Search visibility readiness: ${scores.discoveryReadiness}\nAI answer citation readiness: ${scores.citationReadiness}\nCompetitive visibility position: ${scores.competitivePosition}\nContent coverage readiness: ${scores.contentCoverage}\nExecution urgency: ${scores.urgency}`,
+          )
+        }
+      >
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <ScoreCard
+            title="Search visibility"
+            score={scores.discoveryReadiness}
+            helper="Likelihood current assets are discoverable for core SEO/AIO intent themes."
+          />
+          <ScoreCard
+            title="Answer citation"
+            score={scores.citationReadiness}
+            helper="Readiness to appear in AI answers with citable, evidence-backed positioning."
+          />
+          <ScoreCard
+            title="Competitive visibility"
+            score={scores.competitivePosition}
+            helper="How exposed your current position looks versus competitor answer/search framing."
+          />
+          <ScoreCard
+            title="Coverage readiness"
+            score={scores.contentCoverage}
+            helper="Whether page coverage appears sufficient across key discovery and proof queries."
+          />
+          <ScoreCard
+            title="Execution urgency"
+            score={scores.urgency}
+            helper="Higher score means higher urgency to close AIO/SEO visibility and citation gaps."
+            inverse
+          />
+        </div>
+      </Card>
+
       <div className="grid gap-5 xl:grid-cols-3">
         <Card
-          title="Brand + discovery read"
+          title="Brand + discoverability read"
+          subtitle="How the offer likely reads to search and AI answer systems."
           onCopy={() =>
             onCopySection(
               "Brand + discovery read",
@@ -243,7 +278,8 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
         </Card>
 
         <Card
-          title="Visibility gaps"
+          title="SEO/AIO visibility gaps"
+          subtitle="Likely blockers reducing discoverability and answer presence."
           onCopy={() =>
             onCopySection(
               "Visibility gaps",
@@ -267,7 +303,8 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
         </Card>
 
         <Card
-          title="Competitor + citation signals"
+          title="Competitor + citation pressure"
+          subtitle="Where rivals or citation signals may be outranking your narrative."
           onCopy={() =>
             onCopySection(
               "Competitor + citation signals",
@@ -304,10 +341,42 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
       </div>
 
       <section className="rounded-3xl border border-amber-200/70 bg-white/95 p-5 shadow-[0_12px_30px_rgba(193,115,22,0.08)] sm:p-6">
-        <h4 className="text-base font-semibold tracking-tight text-zinc-900">Detailed sections</h4>
-        <p className="mt-1 text-xs text-zinc-500">Open only when you need deeper operator detail.</p>
+        <h4 className="text-base font-semibold tracking-tight text-zinc-900">Detailed analysis</h4>
+        <p className="mt-1 text-xs text-zinc-500">
+          Expand when you need full evidence lines and monitoring details.
+        </p>
 
         <div className="mt-4 space-y-3">
+          <details className="group rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+            <summary className="cursor-pointer text-sm font-semibold text-zinc-900 marker:text-amber-700">
+              Full SEO/AIO visibility gap list
+            </summary>
+            <ul className="mt-3 space-y-2">
+              {audit.visibility_gaps.map((item, index) => (
+                <li key={`${item.gap}-${index}`} className="rounded-xl bg-white px-3 py-2">
+                  <p className="text-sm font-medium text-zinc-900">{item.gap}</p>
+                  <p className="text-xs text-zinc-600">Why it matters: {compact(item.why_it_matters, 150)}</p>
+                  <p className="text-xs text-zinc-600">Evidence: {compact(item.evidence, 150)}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+
+          <details className="group rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+            <summary className="cursor-pointer text-sm font-semibold text-zinc-900 marker:text-amber-700">
+              Full competitor visibility read
+            </summary>
+            <ul className="mt-3 space-y-2">
+              {audit.competitor_visibility_read.map((item, index) => (
+                <li key={`${item.competitor}-${index}`} className="rounded-xl bg-white px-3 py-2">
+                  <p className="text-sm font-medium text-zinc-900">{item.competitor}</p>
+                  <p className="text-xs text-zinc-600">Likely edge: {compact(item.likely_edge, 150)}</p>
+                  <p className="text-xs text-zinc-600">Implication: {compact(item.implication, 150)}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+
           <details className="group rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3">
             <summary className="cursor-pointer text-sm font-semibold text-zinc-900 marker:text-amber-700">
               Full answer/citation gap signals
