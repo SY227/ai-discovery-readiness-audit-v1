@@ -13,11 +13,11 @@ interface WorkflowTimelineProps {
 
 function statusStyles(status: TimelineStage["status"]) {
   if (status === "completed") {
-    return "border-emerald-200 bg-emerald-50 text-emerald-700";
+    return "border-amber-300 bg-amber-100 text-amber-900";
   }
 
   if (status === "active") {
-    return "border-amber-300 bg-amber-50 text-amber-700";
+    return "border-yellow-300 bg-yellow-50 text-amber-800";
   }
 
   if (status === "error") {
@@ -41,7 +41,7 @@ export function WorkflowTimeline({ stages, isRunning }: WorkflowTimelineProps) {
         <h3 className="text-lg font-semibold tracking-tight text-zinc-900">Agentic run workflow</h3>
         <span
           className={`rounded-full px-3 py-1 text-xs font-medium ${
-            isRunning ? "bg-amber-100 text-amber-800" : "bg-zinc-100 text-zinc-600"
+            isRunning ? "bg-amber-200 text-amber-900" : "bg-zinc-100 text-zinc-600"
           }`}
         >
           {isRunning ? "Processing" : "Idle"}

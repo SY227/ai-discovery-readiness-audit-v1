@@ -20,6 +20,8 @@ import type { AuditResult } from "@/lib/schema";
 interface GenerateMeta {
   model: string;
   attemptsUsed: number;
+  repaired?: boolean;
+  repairNotes?: string[];
   detectedUrls: string[];
   pagesFetched: number;
   fetchErrors: string[];
@@ -278,7 +280,7 @@ export default function Home() {
             )}
 
             {statusMessage && (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+              <div className="rounded-2xl border border-amber-300 bg-amber-100 px-4 py-3 text-sm text-amber-900">
                 {statusMessage}
               </div>
             )}
