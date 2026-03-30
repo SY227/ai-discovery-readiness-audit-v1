@@ -123,6 +123,8 @@ export async function POST(request: Request) {
       meta: {
         model: generation.model,
         attemptsUsed: generation.attemptsUsed,
+        repaired: generation.repaired,
+        repairNotes: generation.repairNotes,
         detectedUrls: context.detectedUrls,
         pagesFetched: context.pages.length,
         fetchErrors: context.fetchErrors,
