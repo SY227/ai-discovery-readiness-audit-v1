@@ -133,23 +133,32 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("[api/generate] failed", error);
 
+    const message = error instanceof Error ? error.message : "Unexpected failure";
+    const isKeyIssue =
+      message.includes("GEMINI_API_KEY_MISSING") ||
+      message.includes("GEMINI_API_KEY_INVALID") ||
+      message.toLowerCase().includes("api key not valid");
+
     const activeStage = workflow.find((stage) => stage.status === "active");
     if (activeStage) {
       markStage(
         workflow,
         activeStage.id,
         "error",
-        error instanceof Error ? error.message : "Unexpected failure",
+        isKeyIssue
+          ? "Gemini API key is missing or invalid in local environment."
+          : message,
       );
     }
 
     return NextResponse.json(
       {
-        error:
-          "The audit engine hit a problem this run. Please try again in a few seconds.",
+        error: isKeyIssue
+          ? "Gemini API key is missing or invalid. Add a valid GEMINI_API_KEY to .env.local and restart the dev server."
+          : "The audit engine hit a problem this run. Please try again in a few seconds.",
         workflow,
       },
-      { status: 500 },
+      { status: isKeyIssue ? 400 : 500 },
     );
   }
 }

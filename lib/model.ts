@@ -221,12 +221,20 @@ function isGeminiApiError(error: unknown): boolean {
   );
 }
 
+function isInvalidApiKeyError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const message = error.message.toLowerCase();
+  return message.includes("api_key_invalid") || message.includes("api key not valid");
+}
+
 export async function generateAudit(input: GenerateAuditInput): Promise<GenerateAuditResult> {
   const apiKey = process.env.GEMINI_API_KEY;
   const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
-  if (!apiKey) {
-    throw new Error("Missing GEMINI_API_KEY environment variable.");
+  if (!apiKey || apiKey === "your_gemini_api_key_here") {
+    throw new Error(
+      "GEMINI_API_KEY_MISSING: Add a valid GEMINI_API_KEY in .env.local, then restart the dev server.",
+    );
   }
 
   const client = new GoogleGenAI({ apiKey });
@@ -257,6 +265,12 @@ export async function generateAudit(input: GenerateAuditInput): Promise<Generate
 
       sawModelText = true;
     } catch (error) {
+      if (isInvalidApiKeyError(error)) {
+        throw new Error(
+          "GEMINI_API_KEY_INVALID: The configured GEMINI_API_KEY is invalid. Update .env.local with a valid key and restart the dev server.",
+        );
+      }
+
       lastError = error;
       const category = isGeminiApiError(error) ? "gemini-api-failure" : "model-call-failure";
       console.error(`[generateAudit] ${category} attempt=${attempt}`, error);
