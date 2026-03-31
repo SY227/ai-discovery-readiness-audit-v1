@@ -145,7 +145,7 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
   const scores = calculateScores(audit);
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-2.5">
       <Card
         title="AIO + SEO readiness snapshot"
         subtitle="Directional scoreboard for SEO/AIO visibility, answer presence, and citation readiness."
@@ -156,7 +156,7 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
           )
         }
       >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-5">
           <ScoreCard
             title="Search visibility"
             score={scores.discoveryReadiness}
@@ -218,7 +218,7 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
           )
         }
       >
-        <ul className="space-y-2.5">
+        <ul className="space-y-1.5">
           {audit.visibility_gaps.slice(0, 4).map((item, index) => (
             <li key={`${item.gap}-${index}`} className="rounded-xl bg-zinc-50 px-3 py-2.5">
               <div className="flex items-center justify-between gap-3">
@@ -253,8 +253,8 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
           )
         }
       >
-        <div className="grid gap-3 xl:grid-cols-2">
-          <ul className="space-y-2.5">
+        <div className="grid gap-1.5 xl:grid-cols-2">
+          <ul className="space-y-1.5">
             {audit.competitor_visibility_read.slice(0, 3).map((item, index) => (
               <li key={`${item.competitor}-${index}`} className="rounded-xl bg-zinc-50 px-3 py-2.5">
                 <p className="text-sm font-semibold text-zinc-900">{item.competitor}</p>
@@ -262,7 +262,7 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
               </li>
             ))}
           </ul>
-          <ul className="space-y-2.5">
+          <ul className="space-y-1.5">
             {audit.citation_gap_signals.slice(0, 3).map((item, index) => (
               <li key={`${item.signal}-${index}`} className="rounded-xl border border-amber-100 bg-amber-50/65 px-3 py-2.5">
                 <p className="text-sm font-semibold text-amber-950">{compact(item.signal, 110)}</p>
@@ -273,7 +273,7 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
         </div>
       </Card>
 
-      <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
+      <div className="grid gap-2.5 xl:grid-cols-[1.1fr_0.9fr]">
         <Card
           title="What to fix first (AIO + SEO action plan)"
           subtitle="Immediate actions to improve search visibility, answer presence, and citation readiness."
@@ -289,7 +289,7 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
             )
           }
         >
-          <ul className="space-y-3">
+          <ul className="space-y-1.5">
             {audit.priority_actions.map((item, index) => (
               <li key={`${item.priority}-${index}`} className="rounded-2xl border border-amber-100 bg-amber-50/55 px-4 py-3">
                 <div className="flex items-center justify-between gap-3">
@@ -320,7 +320,7 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
             )
           }
         >
-          <ul className="space-y-3">
+          <ul className="space-y-1.5">
             {audit.pages_to_create_or_improve.map((item, index) => (
               <li key={`${item.page}-${index}`} className="rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3">
                 <p className="font-semibold text-zinc-900">{item.page}</p>
@@ -336,7 +336,7 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
         <h4 className="text-base font-semibold tracking-tight text-zinc-900">Detailed analysis</h4>
         <p className="mt-1 text-xs text-zinc-500">All sections are expanded for fast operator review.</p>
 
-        <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <div className="mt-2 grid gap-2 xl:grid-cols-2">
           <div className="rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3">
             <h5 className="text-sm font-semibold text-zinc-900">Full answer/citation gap signals</h5>
             <ul className="mt-2 space-y-2">

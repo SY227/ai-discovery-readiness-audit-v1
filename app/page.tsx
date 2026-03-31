@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { InputPanel } from "@/components/InputPanel";
 import {
   WorkflowTimeline,
@@ -39,100 +39,11 @@ const INITIAL_TIMELINE: TimelineStage[] = WORKFLOW_STAGES.map((stage) => ({
   status: "pending",
 }));
 
-function createMarkdown(audit: AuditResult, meta?: GenerateMeta): string {
-  const lines: string[] = [
-    `# ${APP_NAME}`,
-    "",
-    "## What this brand/product appears to be about",
-    audit.brand_summary,
-    "",
-    "## Discovery readiness summary",
-    audit.discovery_readiness_summary,
-    "",
-    `**Audience inference:** ${audit.audience_inference}`,
-    "",
-    "## Where visibility is likely weak",
-    ...audit.visibility_gaps.flatMap((item, index) => [
-      `${index + 1}. **${item.gap}**`,
-      `   - Why it matters: ${item.why_it_matters}`,
-      `   - Confidence: ${item.confidence}`,
-      `   - Evidence: ${item.evidence}`,
-    ]),
-    "",
-    "## Competitor visibility read",
-    ...audit.competitor_visibility_read.flatMap((item, index) => [
-      `${index + 1}. **${item.competitor}**`,
-      `   - Likely edge: ${item.likely_edge}`,
-      `   - Implication: ${item.implication}`,
-      `   - Confidence: ${item.confidence}`,
-    ]),
-    "",
-    "## Answer/citation gap signals",
-    ...audit.citation_gap_signals.flatMap((item, index) => [
-      `${index + 1}. **${item.signal}**`,
-      `   - Impact: ${item.impact}`,
-      `   - Action: ${item.action}`,
-    ]),
-    "",
-    "## Priority actions to take first",
-    ...audit.priority_actions.flatMap((item, index) => [
-      `${index + 1}. **${item.priority}**`,
-      `   - Action: ${item.action}`,
-      `   - Expected outcome: ${item.expected_outcome}`,
-      `   - Effort: ${item.effort}`,
-    ]),
-    "",
-    "## Pages/content to create or improve",
-    ...audit.pages_to_create_or_improve.flatMap((item, index) => [
-      `${index + 1}. **${item.page}**`,
-      `   - Reason: ${item.reason}`,
-      `   - Must include: ${item.must_include.join(", ")}`,
-    ]),
-    "",
-    "## Suggested prompt/query areas to monitor next",
-    ...audit.monitoring_prompt_areas.map((item, index) => `${index + 1}. ${item}`),
-    "",
-    "## Notes and assumptions",
-    ...audit.notes_and_assumptions.map((item, index) => `${index + 1}. ${item}`),
-  ];
-
-  if (meta) {
-    lines.push(
-      "",
-      "---",
-      `Model: ${meta.model}`,
-      `Attempts used: ${meta.attemptsUsed}`,
-      `Detected URLs: ${meta.detectedUrls.length ? meta.detectedUrls.join(", ") : "none"}`,
-      `Pages fetched: ${meta.pagesFetched}`,
-    );
-  }
-
-  return lines.join("\n");
-}
-
-function createText(audit: AuditResult, meta?: GenerateMeta): string {
-  return createMarkdown(audit, meta)
-    .replaceAll("# ", "")
-    .replaceAll("## ", "")
-    .replaceAll("**", "");
-}
-
-function downloadFile(filename: string, content: string, type: string) {
-  const blob = new Blob([content], { type });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 export default function Home() {
   const [input, setInput] = useState("");
   const [isRunning, setIsRunning] = useState(false);
   const [timeline, setTimeline] = useState<TimelineStage[]>(INITIAL_TIMELINE);
   const [audit, setAudit] = useState<AuditResult | null>(null);
-  const [meta, setMeta] = useState<GenerateMeta | undefined>();
   const [error, setError] = useState<string | null>(null);
   const intervalRef = useRef<number | null>(null);
 
@@ -189,8 +100,6 @@ export default function Home() {
       }
 
       setAudit(payload.audit);
-      setMeta(payload.meta);
-
       if (payload.workflow) {
         setTimeline(
           WORKFLOW_STAGES.map((stage) => {
@@ -227,20 +136,10 @@ export default function Home() {
     await navigator.clipboard.writeText(value);
   }, []);
 
-  const fullMarkdown = useMemo(() => {
-    if (!audit) return "";
-    return createMarkdown(audit, meta);
-  }, [audit, meta]);
-
-  const fullText = useMemo(() => {
-    if (!audit) return "";
-    return createText(audit, meta);
-  }, [audit, meta]);
-
   return (
     <div className="min-h-screen bg-[linear-gradient(160deg,#FFF9EF_0%,#FFFDF8_42%,#FFFAF1_100%)] text-zinc-900">
       <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-8 sm:py-10">
-        <section className="grid gap-6 lg:grid-cols-3 xl:gap-8">
+        <section className="grid gap-3 lg:grid-cols-3 xl:gap-4">
           <section className="rounded-3xl border border-amber-200/70 bg-white/88 p-7 shadow-[0_18px_38px_rgba(193,115,22,0.1)] backdrop-blur">
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-700">
               {APP_NAME} • SEO + AIO Presence
@@ -269,7 +168,7 @@ export default function Home() {
           />
         </section>
 
-        <section className="mt-6 space-y-6">
+        <section className="mt-3 space-y-3">
           {error && (
             <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}
@@ -278,7 +177,7 @@ export default function Home() {
 
           {!audit ? (
             <section className="rounded-3xl border border-amber-200/70 bg-white/92 p-8 shadow-[0_14px_34px_rgba(193,115,22,0.08)] sm:p-10">
-              <div className="grid gap-6 md:grid-cols-[1.2fr_0.8fr] md:items-start">
+              <div className="grid gap-3 md:grid-cols-[1.2fr_0.8fr] md:items-start">
                 <div>
                   <h3 className="text-xl font-semibold tracking-tight text-zinc-900">Ready when you are</h3>
                   <p className="mt-3 max-w-2xl text-sm leading-7 text-zinc-600">{EMPTY_STATE_COPY}</p>
@@ -291,53 +190,6 @@ export default function Home() {
             </section>
           ) : (
             <>
-              <section className="flex flex-wrap gap-3 rounded-3xl border border-amber-200/70 bg-white/92 p-4 shadow-[0_12px_30px_rgba(193,115,22,0.08)]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(fullMarkdown);
-                  }}
-                  className="rounded-full border border-amber-200 px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-50"
-                >
-                  Copy full audit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => downloadFile("ai-discovery-audit.md", fullMarkdown, "text/markdown")}
-                  className="rounded-full border border-amber-200 px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-50"
-                >
-                  Download Markdown
-                </button>
-                <button
-                  type="button"
-                  onClick={() => downloadFile("ai-discovery-audit.txt", fullText, "text/plain")}
-                  className="rounded-full border border-amber-200 px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-50"
-                >
-                  Download TXT
-                </button>
-                <button
-                  type="button"
-                  onClick={runAudit}
-                  disabled={isRunning}
-                  className="rounded-full border border-amber-300 bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Rebuild full audit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setInput("");
-                    setAudit(null);
-                    setMeta(undefined);
-                    setError(null);
-                    setTimeline(INITIAL_TIMELINE);
-                  }}
-                  className="rounded-full border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
-                >
-                  Reset
-                </button>
-              </section>
-
               <OutputCards audit={audit} onCopySection={copySection} />
             </>
           )}
