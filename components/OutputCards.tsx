@@ -89,7 +89,7 @@ function ScoreCard({
         : "Weak";
 
   return (
-    <div className="w-full rounded-2xl border border-amber-300/70 bg-amber-50/55 p-4 shadow-[0_10px_24px_rgba(180,100,18,0.12)] xl:mx-auto xl:max-w-[208px]">
+    <div className="w-full rounded-2xl border border-amber-300/70 bg-amber-50/55 p-4 shadow-[0_10px_24px_rgba(180,100,18,0.12)] xl:mx-auto xl:max-w-[232px]">
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-800">{title}</p>
       <div className="mt-2 flex items-end justify-between gap-3">
         <p className="text-3xl font-semibold tracking-tight text-amber-950">{score}</p>
