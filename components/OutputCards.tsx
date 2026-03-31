@@ -236,39 +236,6 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
       </Card>
 
       <Card
-        title="Sources used"
-        subtitle="Source-backed evidence list used for observations and inferred benchmark points."
-        onCopy={() =>
-          onCopySection(
-            "Sources used",
-            audit.sources_used
-              .map(
-                (source) =>
-                  `[${source.source_id}] ${source.title}\n- URL: ${source.url}\n- Role: ${source.role}`,
-              )
-              .join("\n\n"),
-          )
-        }
-      >
-        <ul className="space-y-1.5">
-          {audit.sources_used.map((source) => (
-            <li key={source.source_id} className="rounded-xl bg-zinc-50 px-3 py-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-700">
-                  [{source.source_id}]
-                </span>
-                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
-                  {source.role}
-                </span>
-                <p className="text-sm font-medium text-zinc-900">{compact(source.title, 120)}</p>
-              </div>
-              <p className="mt-1 text-xs text-zinc-600">{source.url}</p>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card
         title="Brand + discoverability read"
         subtitle="How your offer likely reads to search engines and AI answer systems."
         onCopy={() =>

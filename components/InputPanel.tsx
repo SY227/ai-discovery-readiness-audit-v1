@@ -21,6 +21,9 @@ export function InputPanel({
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-zinc-900">{INPUT_LABEL}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600">{INPUT_HELPER}</p>
+          <p className="mt-1.5 max-w-2xl text-xs leading-5 text-zinc-500">
+            Don’t worry if you only have a URL or a few notes — that’s enough to start.
+          </p>
         </div>
         <button
           type="button"
