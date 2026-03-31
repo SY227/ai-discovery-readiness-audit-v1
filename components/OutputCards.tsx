@@ -431,14 +431,6 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 xl:col-span-2">
-            <h5 className="text-sm font-semibold text-zinc-900">Notes and assumptions</h5>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-zinc-700">
-              {audit.notes_and_assumptions.map((item, index) => (
-                <li key={`${item}-${index}`}>{item}</li>
-              ))}
-            </ul>
-          </div>
         </div>
       </section>
 
