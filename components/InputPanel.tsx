@@ -47,7 +47,7 @@ export function InputPanel({
         <button
           type="button"
           onClick={onRun}
-          disabled={isRunning}
+          disabled={isRunning || value.trim().length < 20}
           className="inline-flex items-center rounded-full bg-amber-500 px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_22px_rgba(217,119,6,0.35)] transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isRunning ? "Running audit…" : "Run audit"}

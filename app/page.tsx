@@ -82,11 +82,6 @@ export default function Home() {
   }, [clearTimelineAnimation]);
 
   const runAudit = useCallback(async () => {
-    if (input.trim().length < 20) {
-      setError("Please paste a URL or a few notes first so the audit has something to work from.");
-      return;
-    }
-
     setError(null);
     setIsRunning(true);
     startTimelineAnimation();
