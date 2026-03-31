@@ -2,6 +2,11 @@ import { z } from "zod";
 
 const ConfidenceSchema = z.enum(["high", "medium", "low"]);
 const EffortSchema = z.enum(["low", "medium", "high"]);
+const BasisSchema = z.enum(["observed", "inferred"]);
+const BenchmarkBasisSchema = z.enum(["provided", "detected", "inferred"]);
+const SourceRoleSchema = z.enum(["primary", "supporting", "competitor", "context"]);
+
+const SourceRefSchema = z.array(z.string().min(2).max(12)).min(1).max(4);
 
 export const AuditSchema = z.object({
   brand_summary: z
@@ -19,6 +24,30 @@ export const AuditSchema = z.object({
     .min(40)
     .max(700)
     .describe("Practical summary of current discovery readiness."),
+  benchmarked_against: z
+    .array(
+      z.object({
+        competitor: z.string().min(2).max(80),
+        url: z.string().url().max(280).optional(),
+        benchmark_basis: BenchmarkBasisSchema,
+        basis: BasisSchema,
+        source_ids: SourceRefSchema,
+        benchmark_note: z.string().min(12).max(220),
+      }),
+    )
+    .min(1)
+    .max(5),
+  sources_used: z
+    .array(
+      z.object({
+        source_id: z.string().min(2).max(12),
+        title: z.string().min(3).max(180),
+        url: z.string().min(4).max(300),
+        role: SourceRoleSchema,
+      }),
+    )
+    .min(1)
+    .max(10),
   visibility_gaps: z
     .array(
       z.object({
@@ -26,6 +55,8 @@ export const AuditSchema = z.object({
         why_it_matters: z.string().min(12).max(240),
         confidence: ConfidenceSchema,
         evidence: z.string().min(12).max(280),
+        basis: BasisSchema,
+        source_ids: SourceRefSchema,
       }),
     )
     .min(3)
@@ -37,6 +68,8 @@ export const AuditSchema = z.object({
         likely_edge: z.string().min(10).max(220),
         implication: z.string().min(12).max(220),
         confidence: ConfidenceSchema,
+        basis: BasisSchema,
+        source_ids: SourceRefSchema,
       }),
     )
     .min(1)
@@ -47,6 +80,8 @@ export const AuditSchema = z.object({
         signal: z.string().min(10).max(220),
         impact: z.string().min(12).max(220),
         action: z.string().min(10).max(220),
+        basis: BasisSchema,
+        source_ids: SourceRefSchema,
       }),
     )
     .min(3)

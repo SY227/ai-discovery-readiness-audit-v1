@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { AuditSchema, type AuditResult } from "@/lib/schema";
 import type { PageDigest } from "@/lib/fetchPage";
 import { repairAuditCandidate } from "@/lib/auditRepair";
+import { buildSourceCatalog } from "@/lib/sourceCatalog";
 
 interface GenerateAuditInput {
   rawInput: string;
@@ -20,36 +21,61 @@ interface GenerateAuditResult {
   repairNotes: string[];
 }
 
-const SYSTEM_PROMPT = `You are an elite discovery strategist for modern search + AI answer workflows.
-Return a practical first-pass operator audit as STRICT JSON only.
+const SYSTEM_PROMPT = `You are an elite strategist for SEO + AIO presence benchmarking.
+Return a practical first-pass operator benchmark as STRICT JSON only.
 
 Hard requirements:
 - Output ONLY valid JSON (no markdown, no code fences, no prose outside JSON).
-- Use concise, grounded language.
-- Do not claim precise rankings or traffic certainty.
-- Distinguish inference from observed evidence.
-- If evidence is missing, state assumptions in notes_and_assumptions.
+- Stay conservative: no broad-market claims, no precise ranking certainty.
+- If competitors are not explicitly provided, infer only a small set cautiously.
+- Distinguish observed vs inferred clearly via basis field.
+- Use source_ids that map to sources_used.
+- If evidence is missing, say so in notes_and_assumptions.
+
+Competitor benchmarking rules:
+- Prefer user-provided competitor names/URLs.
+- Use detected competitor URLs when available.
+- If no explicit competitor is present, infer max 2 likely competitors and mark benchmark_basis as inferred.
+- Do not fabricate confidence beyond available evidence.
 
 Exact shape and constraints:
 - brand_summary: string, 40-600 chars
 - audience_inference: string, 30-500 chars
 - discovery_readiness_summary: string, 40-700 chars
+- benchmarked_against: array of 1-5 items
+  - competitor: 2-80 chars
+  - url: optional valid URL
+  - benchmark_basis: provided|detected|inferred
+  - basis: observed|inferred
+  - source_ids: 1-4 ids, each in sources_used
+  - benchmark_note: 12-220 chars
+- sources_used: array of 1-10 items
+  - source_id: short ID like S1
+  - title: 3-180 chars
+  - url: 4-300 chars
+  - role: primary|supporting|competitor|context
 - visibility_gaps: array of 3-8 items
   - gap: 8-180 chars
   - why_it_matters: 12-240 chars
   - confidence: high|medium|low
   - evidence: 12-280 chars
+  - basis: observed|inferred
+  - source_ids: 1-4 ids
 - competitor_visibility_read: array of 1-5 items
   - competitor: 2-80 chars
   - likely_edge: 10-220 chars
   - implication: 12-220 chars
   - confidence: high|medium|low
+  - basis: observed|inferred
+  - source_ids: 1-4 ids
 - citation_gap_signals: array of 3-7 items
   - signal: 10-220 chars
   - impact: 12-220 chars
   - action: 10-220 chars
+  - basis: observed|inferred
+  - source_ids: 1-4 ids
 - priority_actions: array of 4-8 items
-  - priority: 6-80 chars (short, clear)
+  - priority: 6-80 chars
   - action: 12-220 chars
   - expected_outcome: 12-220 chars
   - effort: low|medium|high
@@ -58,12 +84,25 @@ Exact shape and constraints:
   - reason: 12-240 chars
   - must_include: array of 2-6 strings, each 4-120 chars
 - monitoring_prompt_areas: array of 4-10 strings, each 10-180 chars
-- notes_and_assumptions: array of 3-8 strings, each 10-260 chars
+- notes_and_assumptions: array of 3-8 strings, each 10-260 chars`;
 
-Quality bar:
-- Prioritized, practical, operator-usable.
-- Avoid generic SEO fluff.
-- Keep statements realistic and non-hallucinatory.`;
+function extractCompetitorHints(rawInput: string, competitorUrls: string[]): string[] {
+  const hints: string[] = [];
+
+  const lineHints = rawInput
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => /(competitor|alternative|vs\.?|compare)/i.test(line))
+    .slice(0, 5);
+
+  hints.push(...lineHints);
+
+  if (competitorUrls.length > 0) {
+    hints.push(`Competitor URLs detected: ${competitorUrls.join(", ")}`);
+  }
+
+  return hints;
+}
 
 function buildUserPrompt(input: GenerateAuditInput): string {
   const pageContext = input.pages
@@ -77,53 +116,61 @@ text_snippet: ${page.textSnippet}`;
     })
     .join("\n\n");
 
-  const schemaGuide = `Required JSON shape:
-{
-  "brand_summary": string,
-  "audience_inference": string,
-  "discovery_readiness_summary": string,
-  "visibility_gaps": [{"gap": string, "why_it_matters": string, "confidence": "high"|"medium"|"low", "evidence": string}],
-  "competitor_visibility_read": [{"competitor": string, "likely_edge": string, "implication": string, "confidence": "high"|"medium"|"low"}],
-  "citation_gap_signals": [{"signal": string, "impact": string, "action": string}],
-  "priority_actions": [{"priority": string, "action": string, "expected_outcome": string, "effort": "low"|"medium"|"high"}],
-  "pages_to_create_or_improve": [{"page": string, "reason": string, "must_include": string[]}],
-  "monitoring_prompt_areas": string[],
-  "notes_and_assumptions": string[]
-}`;
+  const sourceCatalog = buildSourceCatalog(input.pages);
 
-  const countGuide = `Minimum item counts (must always be met):
+  const sourceCatalogText = sourceCatalog
+    .map(
+      (source) =>
+        `${source.source_id} | role=${source.role} | title=${source.title} | url=${source.url}`,
+    )
+    .join("\n");
+
+  const competitorHints = extractCompetitorHints(input.rawInput, input.competitorUrls);
+
+  return `Required JSON keys (no extras):
+brand_summary, audience_inference, discovery_readiness_summary,
+benchmarked_against, sources_used,
+visibility_gaps, competitor_visibility_read, citation_gap_signals,
+priority_actions, pages_to_create_or_improve,
+monitoring_prompt_areas, notes_and_assumptions.
+
+Minimum item counts:
+- benchmarked_against: 1
+- sources_used: 1
 - visibility_gaps: 3
 - competitor_visibility_read: 1
 - citation_gap_signals: 3
 - priority_actions: 4
 - pages_to_create_or_improve: 3
 - monitoring_prompt_areas: 4
-- notes_and_assumptions: 3`;
-
-  return `${schemaGuide}
-
-${countGuide}
+- notes_and_assumptions: 3
 
 Raw user input:
 ${input.rawInput}
 
 Detected URLs: ${input.detectedUrls.join(", ") || "none"}
-Competitor URLs: ${input.competitorUrls.join(", ") || "none"}
+Explicit competitor URLs: ${input.competitorUrls.join(", ") || "none"}
+Competitor hints from user text:
+${competitorHints.join("\n") || "none"}
 Fetch errors: ${input.fetchErrors.join(" | ") || "none"}
+
+Available source catalog (prefer these source_ids):
+${sourceCatalogText}
 
 Fetched page context:
 ${pageContext || "No page fetch context available. Use raw input only."}
 
-Focus on answering:
-1) Are they easy to find?
-2) Are they likely to be cited in AI answers?
-3) What are they missing?
-4) What should they fix first?
+Attribution rules:
+- Use basis=observed only when directly supported by sources_used.
+- Use basis=inferred when combining signals or relying on user context.
+- source_ids must reference source_id values present in sources_used.
+- For context-only claims, include the context source id.
 
-Important:
-- Keep priority field labels short (6-80 chars).
-- Keep item text concise to respect char limits.
-- Return only JSON object with the exact required fields.`;
+Focus on:
+1) discoverability for search + AI answer presence
+2) citation readiness and supporting evidence gaps
+3) explicit competitor benchmarking scope and implications
+4) practical first-priority actions`;
 }
 
 function parseJsonResponse(value: string): unknown {

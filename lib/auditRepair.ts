@@ -1,5 +1,6 @@
 import type { PageDigest } from "@/lib/fetchPage";
 import { AuditSchema, type AuditResult } from "@/lib/schema";
+import { buildSourceCatalog, type SourceCatalogItem } from "@/lib/sourceCatalog";
 
 export interface AuditRepairContext {
   rawInput: string;
@@ -109,6 +110,53 @@ function normalizeEffort(value: unknown): "low" | "medium" | "high" {
   return "medium";
 }
 
+function normalizeBasis(value: unknown): "observed" | "inferred" {
+  const raw = cleanText(String(value ?? "")).toLowerCase();
+  if (raw.includes("observ")) return "observed";
+  return "inferred";
+}
+
+function normalizeBenchmarkBasis(value: unknown): "provided" | "detected" | "inferred" {
+  const raw = cleanText(String(value ?? "")).toLowerCase();
+  if (raw.includes("provid")) return "provided";
+  if (raw.includes("detect")) return "detected";
+  return "inferred";
+}
+
+function normalizeSourceId(value: unknown, fallback: string): string {
+  const text = cleanText(String(value ?? ""));
+  if (!text) return fallback;
+  const match = text.match(/^S\d+$/i);
+  if (match) return match[0].toUpperCase();
+  return fallback;
+}
+
+function normalizeSourceIds(
+  value: unknown,
+  allowedIds: string[],
+  fallbackId: string,
+): string[] {
+  const ids = asArray(value)
+    .map((item) => cleanText(String(item ?? "")).toUpperCase())
+    .filter((id) => allowedIds.includes(id));
+
+  const unique = [...new Set(ids)].slice(0, 4);
+
+  if (unique.length > 0) return unique;
+  return [fallbackId];
+}
+
+function optionalUrl(value: unknown): string | undefined {
+  const text = cleanText(String(value ?? ""));
+  if (!text) return undefined;
+  try {
+    const parsed = new URL(text);
+    return parsed.toString().slice(0, 280);
+  } catch {
+    return undefined;
+  }
+}
+
 function detectBrandName(context: AuditRepairContext): string {
   for (const url of context.detectedUrls) {
     try {
@@ -130,51 +178,135 @@ function detectBrandName(context: AuditRepairContext): string {
     .map((line) => line.trim())
     .find((line) => line.length > 2);
 
-  if (firstLine) {
-    return firstLine.slice(0, 40);
-  }
-
+  if (firstLine) return firstLine.slice(0, 40);
   return "This brand";
 }
 
-function detectCompetitorNames(context: AuditRepairContext): string[] {
-  const names = context.competitorUrls
-    .map((url) => {
-      try {
-        const hostname = new URL(url).hostname.replace(/^www\./, "");
-        return hostname.split(".")[0]?.replace(/[-_]/g, " ");
-      } catch {
-        return "";
+interface BenchmarkSeed {
+  competitor: string;
+  url?: string;
+  benchmark_basis: "provided" | "detected" | "inferred";
+}
+
+function detectBenchmarkSeeds(context: AuditRepairContext): BenchmarkSeed[] {
+  const seeds: BenchmarkSeed[] = [];
+
+  for (const competitorUrl of context.competitorUrls.slice(0, 4)) {
+    try {
+      const hostname = new URL(competitorUrl).hostname.replace(/^www\./, "");
+      const name = hostname.split(".")[0]
+        ?.replace(/[-_]/g, " ")
+        .replace(/\b\w/g, (char) => char.toUpperCase())
+        .trim();
+      if (name) {
+        seeds.push({
+          competitor: name,
+          url: competitorUrl,
+          benchmark_basis: "provided",
+        });
       }
-    })
-    .map((name) =>
-      name
-        ? name.replace(/\b\w/g, (char) => char.toUpperCase()).trim()
-        : "",
-    )
-    .filter(Boolean);
-
-  if (names.length > 0) {
-    return [...new Set(names)].slice(0, 3);
+    } catch {
+      // no-op
+    }
   }
 
-  const fallbackFromText = context.rawInput.match(/(?:competitor|alternative)\s*:?\s*([^\n.,;]+)/i);
-  if (fallbackFromText?.[1]) {
-    return [fallbackFromText[1].trim().slice(0, 40)];
+  const lineMatches = context.rawInput
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => /(competitor|alternative|vs\.?|compare)/i.test(line))
+    .slice(0, 4);
+
+  for (const line of lineMatches) {
+    const match = line.match(/(?:competitor|alternative|vs\.?|compare)\s*:?[\s-]*([^\n.,;|]+)/i);
+    if (match?.[1]) {
+      const name = match[1]
+        .replace(/https?:\/\/[^\s]+/gi, "")
+        .replace(/\b(too|for|our|us|and|the)\b/gi, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 80);
+
+      if (name.length > 1) {
+        seeds.push({
+          competitor: name,
+          benchmark_basis: "provided",
+        });
+      }
+    }
   }
 
-  return ["Key category competitor"];
+  if (seeds.length === 0) {
+    const competitorPages = context.pages.filter((page) => page.role === "competitor");
+    for (const page of competitorPages.slice(0, 2)) {
+      try {
+        const hostname = new URL(page.url).hostname.replace(/^www\./, "");
+        const name = hostname.split(".")[0]
+          ?.replace(/[-_]/g, " ")
+          .replace(/\b\w/g, (char) => char.toUpperCase())
+          .trim();
+        if (name) {
+          seeds.push({
+            competitor: name,
+            url: page.url,
+            benchmark_basis: "detected",
+          });
+        }
+      } catch {
+        // no-op
+      }
+    }
+  }
+
+  const deduped: BenchmarkSeed[] = [];
+  const seen = new Set<string>();
+
+  for (const seed of seeds) {
+    const key = seed.competitor.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(seed);
+  }
+
+  if (deduped.length > 0) {
+    return deduped.slice(0, 5);
+  }
+
+  return [
+    {
+      competitor: "Likely category leader",
+      benchmark_basis: "inferred",
+    },
+  ];
 }
 
 function buildFallbacks(context: AuditRepairContext) {
   const brand = detectBrandName(context);
-  const competitorNames = detectCompetitorNames(context);
   const hasFetchedPages = context.pages.length > 0;
   const sourceHint = hasFetchedPages
     ? "based on observed page copy and structure"
     : "based on raw input context only";
 
+  const sourcesUsed = buildSourceCatalog(context.pages);
+  const sourceIds = sourcesUsed.map((source) => source.source_id);
+  const primarySourceId = sourceIds[0] ?? "S1";
+
+  const benchmarkSeeds = detectBenchmarkSeeds(context);
+
   return {
+    sourcesUsed,
+    sourceIds,
+    primarySourceId,
+    benchmarkedAgainst: benchmarkSeeds.map((seed) => ({
+      competitor: seed.competitor,
+      url: seed.url,
+      benchmark_basis: seed.benchmark_basis,
+      basis: seed.benchmark_basis === "inferred" ? ("inferred" as const) : ("observed" as const),
+      source_ids: [primarySourceId],
+      benchmark_note:
+        seed.benchmark_basis === "inferred"
+          ? "Inferred competitor reference from category context where explicit competitor URLs were not provided."
+          : "Included from explicit competitor input or detected competitor page context in this run.",
+    })),
     brandSummary:
       `${brand} appears to be positioned around a focused offer with a clear customer pain point, ` +
       `but current discovery signals suggest messaging and proof depth may need tightening for stronger findability and citation readiness.`,
@@ -194,6 +326,8 @@ function buildFallbacks(context: AuditRepairContext) {
           hasFetchedPages
             ? "Fetched content shows constrained topical breadth and limited role/use-case expansion."
             : "Input context mentions core positioning, but not a broader set of intent-specific page assets.",
+        basis: hasFetchedPages ? ("observed" as const) : ("inferred" as const),
+        source_ids: [primarySourceId],
       },
       {
         gap: "Proof and credibility signals look underdeveloped",
@@ -204,6 +338,8 @@ function buildFallbacks(context: AuditRepairContext) {
           hasFetchedPages
             ? "Observed snippets show positioning language with limited quantified outcomes or customer proof references."
             : "No explicit proof assets or credibility artifacts were included in the provided context.",
+        basis: hasFetchedPages ? ("observed" as const) : ("inferred" as const),
+        source_ids: [primarySourceId],
       },
       {
         gap: "Entity clarity may be insufficient for reliable citation",
@@ -212,15 +348,19 @@ function buildFallbacks(context: AuditRepairContext) {
         confidence: "medium" as const,
         evidence:
           "Current inputs suggest opportunities to tighten definitions, differentiators, and structured supporting context.",
+        basis: "inferred" as const,
+        source_ids: [primarySourceId],
       },
     ],
-    competitorRead: competitorNames.map((name) => ({
-      competitor: name,
+    competitorRead: benchmarkSeeds.map((seed) => ({
+      competitor: seed.competitor,
       likely_edge:
-        `${name} may present clearer comparison-ready positioning and broader intent coverage across key buyer questions.`,
+        `${seed.competitor} may present clearer comparison-ready positioning and broader intent coverage across key buyer questions.`,
       implication:
         "If their pages align better to query variants and proof needs, they are more likely to earn both clicks and citations.",
       confidence: "medium" as const,
+      basis: seed.benchmark_basis === "inferred" ? ("inferred" as const) : ("observed" as const),
+      source_ids: [primarySourceId],
     })),
     citationSignals: [
       {
@@ -229,6 +369,8 @@ function buildFallbacks(context: AuditRepairContext) {
           "Answer systems may avoid citing content when claims are not supported by concrete details or source-like context.",
         action:
           "Add quantified outcomes, concise proof points, and explicit sourcing context on core pages.",
+        basis: hasFetchedPages ? ("observed" as const) : ("inferred" as const),
+        source_ids: [primarySourceId],
       },
       {
         signal: "Insufficient comparison framing for category alternatives",
@@ -236,6 +378,8 @@ function buildFallbacks(context: AuditRepairContext) {
           "Missing comparison language weakens answer relevance for users evaluating options in prompt-style queries.",
         action:
           "Publish balanced comparison and alternative pages with clear fit criteria and tradeoffs.",
+        basis: "inferred" as const,
+        source_ids: [primarySourceId],
       },
       {
         signal: "Weak role-specific explanation depth",
@@ -243,6 +387,8 @@ function buildFallbacks(context: AuditRepairContext) {
           "Without role-context content, both search and AI systems struggle to match nuanced intent for targeted audiences.",
         action:
           "Create role- and use-case pages with problem statements, workflow examples, and expected outcomes.",
+        basis: "inferred" as const,
+        source_ids: [primarySourceId],
       },
     ],
     priorityActions: [
@@ -321,12 +467,70 @@ function buildFallbacks(context: AuditRepairContext) {
       hasFetchedPages
         ? "Findings blend fetched page observations with inference from the supplied context."
         : "No public URL fetch context was available, so findings are based on supplied text and structured assumptions.",
-      "This audit is directional and prioritization-focused; it does not claim precise ranking positions.",
+      "This benchmark is directional and prioritization-focused; it does not claim precise ranking positions.",
       context.fetchErrors.length > 0
         ? `Some fetch operations failed and may limit evidence depth: ${context.fetchErrors.slice(0, 2).join(" | ")}`
         : "Additional evidence depth would improve confidence, especially for competitor and citation analysis.",
     ],
   };
+}
+
+function normalizeSourcesUsed(
+  value: unknown,
+  fallbackSources: SourceCatalogItem[],
+  notes: string[],
+): SourceCatalogItem[] {
+  const sourceArray = asArray(value);
+
+  const normalized = sourceArray
+    .map((item, index) => {
+      const record = asRecord(item);
+      const fallback = fallbackSources[index % fallbackSources.length];
+
+      if (!record) {
+        notes.push(`sources_used[${index}] was malformed and replaced.`);
+      }
+
+      return {
+        source_id: normalizeSourceId(record?.source_id, fallback.source_id),
+        title: fitText(record?.title, {
+          min: 3,
+          max: 180,
+          fallback: fallback.title,
+        }),
+        url: fitText(record?.url, {
+          min: 4,
+          max: 300,
+          fallback: fallback.url,
+        }),
+        role: (["primary", "supporting", "competitor", "context"] as const).includes(
+          String(record?.role) as never,
+        )
+          ? (record?.role as "primary" | "supporting" | "competitor" | "context")
+          : fallback.role,
+      };
+    })
+    .slice(0, 10);
+
+  while (normalized.length < 1) {
+    normalized.push(fallbackSources[normalized.length % fallbackSources.length]);
+    notes.push("sources_used padded to minimum count.");
+  }
+
+  const deduped: SourceCatalogItem[] = [];
+  const seen = new Set<string>();
+
+  for (const source of normalized) {
+    if (seen.has(source.source_id)) continue;
+    seen.add(source.source_id);
+    deduped.push(source);
+  }
+
+  if (deduped.length === 0) {
+    return [fallbackSources[0]];
+  }
+
+  return deduped;
 }
 
 export function repairAuditCandidate(
@@ -340,6 +544,10 @@ export function repairAuditCandidate(
   if (!asRecord(candidate)) {
     notes.push("Top-level response was not a JSON object; fallback structure applied.");
   }
+
+  const sources_used = normalizeSourcesUsed(source.sources_used, fallback.sourcesUsed, notes);
+  const sourceIds = sources_used.map((item) => item.source_id);
+  const defaultSourceId = sourceIds[0] ?? "S1";
 
   const brand_summary = fitText(source.brand_summary, {
     min: 40,
@@ -358,6 +566,42 @@ export function repairAuditCandidate(
     max: 700,
     fallback: fallback.readinessSummary,
   });
+
+  const benchmarked_against = asArray(source.benchmarked_against)
+    .map((item, index) => {
+      const record = asRecord(item);
+      const fallbackItem =
+        fallback.benchmarkedAgainst[index % fallback.benchmarkedAgainst.length];
+
+      if (!record) {
+        notes.push(`benchmarked_against[${index}] was malformed and replaced.`);
+      }
+
+      return {
+        competitor: fitText(record?.competitor, {
+          min: 2,
+          max: 80,
+          fallback: fallbackItem.competitor,
+        }),
+        url: optionalUrl(record?.url) ?? fallbackItem.url,
+        benchmark_basis: normalizeBenchmarkBasis(
+          record?.benchmark_basis ?? fallbackItem.benchmark_basis,
+        ),
+        basis: normalizeBasis(record?.basis ?? fallbackItem.basis),
+        source_ids: normalizeSourceIds(record?.source_ids, sourceIds, defaultSourceId),
+        benchmark_note: fitText(record?.benchmark_note, {
+          min: 12,
+          max: 220,
+          fallback: fallbackItem.benchmark_note,
+        }),
+      };
+    })
+    .slice(0, 5);
+
+  while (benchmarked_against.length < 1) {
+    benchmarked_against.push(fallback.benchmarkedAgainst[0]);
+    notes.push("benchmarked_against padded to minimum count.");
+  }
 
   const visibility_gaps = asArray(source.visibility_gaps)
     .map((item, index) => {
@@ -385,12 +629,16 @@ export function repairAuditCandidate(
           max: 280,
           fallback: defaultItem.evidence,
         }),
+        basis: normalizeBasis(record?.basis ?? defaultItem.basis),
+        source_ids: normalizeSourceIds(record?.source_ids, sourceIds, defaultSourceId),
       };
     })
     .slice(0, 8);
 
   while (visibility_gaps.length < 3) {
-    visibility_gaps.push(fallback.visibilityGaps[visibility_gaps.length % fallback.visibilityGaps.length]);
+    visibility_gaps.push(
+      fallback.visibilityGaps[visibility_gaps.length % fallback.visibilityGaps.length],
+    );
     notes.push("visibility_gaps padded to minimum count.");
   }
 
@@ -420,6 +668,8 @@ export function repairAuditCandidate(
           fallback: defaultItem.implication,
         }),
         confidence: normalizeConfidence(record?.confidence ?? defaultItem.confidence),
+        basis: normalizeBasis(record?.basis ?? defaultItem.basis),
+        source_ids: normalizeSourceIds(record?.source_ids, sourceIds, defaultSourceId),
       };
     })
     .slice(0, 5);
@@ -456,6 +706,8 @@ export function repairAuditCandidate(
           max: 220,
           fallback: defaultItem.action,
         }),
+        basis: normalizeBasis(record?.basis ?? defaultItem.basis),
+        source_ids: normalizeSourceIds(record?.source_ids, sourceIds, defaultSourceId),
       };
     })
     .slice(0, 7);
@@ -593,6 +845,8 @@ export function repairAuditCandidate(
     brand_summary,
     audience_inference,
     discovery_readiness_summary,
+    benchmarked_against,
+    sources_used,
     visibility_gaps,
     competitor_visibility_read,
     citation_gap_signals,
