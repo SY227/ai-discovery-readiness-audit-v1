@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { WORKFLOW_STAGES, type WorkflowStageId } from "@/lib/constants";
 
 export interface TimelineStage {
@@ -40,11 +43,23 @@ export function WorkflowTimeline({
   isRunning,
   compactWhenComplete,
 }: WorkflowTimelineProps) {
+  const [dotIndex, setDotIndex] = useState(0);
   const completedCount = stages.filter((stage) => stage.status === "completed").length;
   const hasError = stages.some((stage) => stage.status === "error");
   const hasActive = stages.some((stage) => stage.status === "active");
   const hasStarted = stages.some((stage) => stage.status !== "pending");
   const isComplete = hasStarted && !hasActive;
+  const loadingDots = [".", "..", "..."][dotIndex];
+
+  useEffect(() => {
+    if (!hasActive) return;
+
+    const timer = window.setInterval(() => {
+      setDotIndex((current) => (current + 1) % 3);
+    }, 420);
+
+    return () => window.clearInterval(timer);
+  }, [hasActive]);
 
   if (compactWhenComplete && isComplete && !isRunning) {
     return (
@@ -83,7 +98,10 @@ export function WorkflowTimeline({
                   <div className="flex items-start gap-2">
                     <span className="font-semibold">{indicator(status)}</span>
                     <div>
-                      <p className="font-semibold">{stage.label}</p>
+                      <p className="font-semibold">
+                        {stage.label}
+                        {status === "active" ? <span className="ml-0.5">{loadingDots}</span> : null}
+                      </p>
                       <p className="opacity-85">{current?.detail || stage.description}</p>
                     </div>
                   </div>
@@ -122,7 +140,10 @@ export function WorkflowTimeline({
               <div className="flex items-center gap-3">
                 <span className="text-sm font-semibold">{indicator(status)}</span>
                 <div>
-                  <p className="text-sm font-semibold">{stage.label}</p>
+                  <p className="text-sm font-semibold">
+                    {stage.label}
+                    {status === "active" ? <span className="ml-0.5">{loadingDots}</span> : null}
+                  </p>
                   <p className="text-xs opacity-80">{current?.detail || stage.description}</p>
                 </div>
               </div>
