@@ -61,12 +61,15 @@ export function WorkflowTimeline({
         </div>
 
         <p className="mt-2 text-xs text-zinc-600">
-          {completedCount}/{WORKFLOW_STAGES.length} stages completed. Expand for full run details.
+          {completedCount}/{WORKFLOW_STAGES.length} stages completed. Stage details remain visible below.
         </p>
 
-        <details className="mt-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-3 py-2.5">
+        <details
+          open
+          className="mt-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-3 py-2.5"
+        >
           <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-zinc-700 marker:text-amber-700">
-            View stage details
+            Stage details
           </summary>
           <ol className="mt-3 space-y-2.5">
             {WORKFLOW_STAGES.map((stage) => {

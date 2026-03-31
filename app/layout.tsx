@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI Discovery Readiness Audit",
+  title: "AI Discovery Readiness Audit | SEO + AIO Presence",
   description:
-    "A practical readiness audit for modern discovery across search and AI answer workflows.",
+    "A practical SEO + AIO presence audit for search visibility, AI answer presence, and citation readiness.",
 };
 
 export default function RootLayout({

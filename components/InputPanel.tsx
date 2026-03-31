@@ -38,7 +38,7 @@ export function InputPanel({
         id="audit-input"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-64 w-full resize-y rounded-2xl border border-amber-200/80 bg-white px-4 py-4 text-sm leading-6 text-zinc-800 shadow-inner shadow-amber-100/20 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-200"
+        className="h-32 w-full resize-y overflow-y-scroll rounded-2xl border border-amber-200/80 bg-white px-4 py-4 text-sm leading-6 text-zinc-800 shadow-inner shadow-amber-100/20 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-200"
         placeholder="Paste a URL, rough notes, or product context…"
       />
 

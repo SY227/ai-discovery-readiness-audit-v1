@@ -134,7 +134,6 @@ export default function Home() {
   const [audit, setAudit] = useState<AuditResult | null>(null);
   const [meta, setMeta] = useState<GenerateMeta | undefined>();
   const [error, setError] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const intervalRef = useRef<number | null>(null);
 
   const clearTimelineAnimation = useCallback(() => {
@@ -173,7 +172,6 @@ export default function Home() {
 
   const runAudit = useCallback(async () => {
     setError(null);
-    setStatusMessage(null);
     setIsRunning(true);
     startTimelineAnimation();
 
@@ -206,11 +204,10 @@ export default function Home() {
         );
       }
 
-      setStatusMessage("Audit ready. Copy sections or download to share.");
+
     } catch (runError) {
       const message = runError instanceof Error ? runError.message : "Unknown error";
       setError(message);
-      setStatusMessage(null);
 
       setTimeline((prev) => {
         const firstActiveIndex = prev.findIndex((item) => item.status === "active");
@@ -226,9 +223,8 @@ export default function Home() {
     }
   }, [clearTimelineAnimation, input, startTimelineAnimation]);
 
-  const copySection = useCallback(async (title: string, value: string) => {
+  const copySection = useCallback(async (_title: string, value: string) => {
     await navigator.clipboard.writeText(value);
-    setStatusMessage(`${title} copied.`);
   }, []);
 
   const fullMarkdown = useMemo(() => {
@@ -245,10 +241,10 @@ export default function Home() {
     <div className="min-h-screen bg-[linear-gradient(160deg,#FFF9EF_0%,#FFFDF8_42%,#FFFAF1_100%)] text-zinc-900">
       <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-8 sm:py-10">
         <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] xl:gap-8">
-          <aside className="space-y-6 lg:sticky lg:top-7 lg:self-start">
+          <aside className="space-y-6">
             <section className="rounded-3xl border border-amber-200/70 bg-white/88 p-7 shadow-[0_18px_38px_rgba(193,115,22,0.1)] backdrop-blur">
               <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-700">
-                {APP_NAME}
+                {APP_NAME} • SEO + AIO Presence
               </p>
               <h1 className="mt-3 text-2xl font-semibold tracking-tight text-zinc-900 sm:text-[2rem] sm:leading-[1.2]">
                 {HERO_HEADLINE}
@@ -283,11 +279,6 @@ export default function Home() {
               </div>
             )}
 
-            {statusMessage && (
-              <div className="rounded-2xl border border-amber-300 bg-amber-100 px-4 py-3 text-sm text-amber-900">
-                {statusMessage}
-              </div>
-            )}
 
             {!audit ? (
               <section className="rounded-3xl border border-amber-200/70 bg-white/92 p-8 shadow-[0_14px_34px_rgba(193,115,22,0.08)] sm:p-10">
@@ -309,7 +300,6 @@ export default function Home() {
                     type="button"
                     onClick={() => {
                       navigator.clipboard.writeText(fullMarkdown);
-                      setStatusMessage("Full audit copied.");
                     }}
                     className="rounded-full border border-amber-200 px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-50"
                   >
@@ -344,7 +334,6 @@ export default function Home() {
                       setAudit(null);
                       setMeta(undefined);
                       setError(null);
-                      setStatusMessage("Reset complete.");
                       setTimeline(INITIAL_TIMELINE);
                     }}
                     className="rounded-full border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
