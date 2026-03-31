@@ -10,8 +10,7 @@ export const INPUT_LABEL = "Paste what you have";
 export const INPUT_HELPER =
   "You can paste a URL, product copy, offer notes, audience notes, competitor notes, messaging, or rough launch context.";
 
-export const SAMPLE_INPUT = `NimbusFlow.io helps small agencies keep projects from slipping when updates get lost across email and Slack.
-Compare us with Asana and tell us what to fix first for SEO + AI answer visibility and citation readiness.`;
+export const SAMPLE_INPUT = `https://monday.com Compare us with https://asana.com and tell us what to fix first for SEO + AI answer visibility and citation readiness.`;
 
 export const WORKFLOW_STAGES = [
   {
