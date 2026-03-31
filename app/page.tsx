@@ -12,7 +12,6 @@ import {
   EMPTY_STATE_COPY,
   HERO_HEADLINE,
   HERO_SUPPORT,
-  SAMPLE_INPUT,
   WORKFLOW_STAGES,
 } from "@/lib/constants";
 import type { AuditResult } from "@/lib/schema";
@@ -162,7 +161,6 @@ export default function Home() {
             value={input}
             isRunning={isRunning}
             onChange={setInput}
-            onUseSample={() => setInput(SAMPLE_INPUT)}
             onRun={runAudit}
           />
 

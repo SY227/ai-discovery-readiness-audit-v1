@@ -4,7 +4,6 @@ interface InputPanelProps {
   value: string;
   isRunning: boolean;
   onChange: (value: string) => void;
-  onUseSample: () => void;
   onRun: () => void;
 }
 
@@ -12,7 +11,6 @@ export function InputPanel({
   value,
   isRunning,
   onChange,
-  onUseSample,
   onRun,
 }: InputPanelProps) {
   return (
@@ -25,13 +23,6 @@ export function InputPanel({
             Don’t worry if you only have a URL or a few notes — that’s enough to start.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onUseSample}
-          className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-100"
-        >
-          Try sample input
-        </button>
       </div>
 
       <label htmlFor="audit-input" className="sr-only">
