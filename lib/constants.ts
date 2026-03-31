@@ -1,7 +1,6 @@
 export const APP_NAME = "AI Discovery Readiness Audit";
 
-export const HERO_HEADLINE =
-  "Understand your SEO + AIO presence: how discoverable, citable, and answer-ready your brand looks across search + AI answers.";
+export const HERO_HEADLINE = "Understand your SEO + AIO presence";
 
 export const HERO_SUPPORT =
   "Paste a URL, product copy, audience notes, competitor notes, or rough launch context. The app audits SEO/AIO visibility, answer presence, and citation readiness, then shows what to fix first.";
