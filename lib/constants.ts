@@ -3,7 +3,7 @@ export const APP_NAME = "AI Discovery Readiness Audit";
 export const HERO_HEADLINE = "Understand Your SEO + AIO Presence Through Agentic Competitor Benchmarking";
 
 export const HERO_SUPPORT =
-  "Agentic competitor benchmarking for search visibility, AI answer presence, citation readiness, and next-step priorities.";
+  "A first-pass, agentic competitor benchmark for search visibility, AI answer presence, citation readiness, and next-step priorities.";
 
 export const INPUT_LABEL = "Paste what you have";
 

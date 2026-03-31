@@ -149,7 +149,7 @@ export default function Home() {
             </h1>
             <p className="mt-4 text-sm leading-7 text-zinc-600">{HERO_SUPPORT}</p>
             <div className="mt-5 rounded-2xl border border-amber-100 bg-amber-50/80 px-4 py-3 text-xs leading-6 text-amber-900">
-              A focused AIO + SEO visibility audit for modern discovery workflows — not a giant SEO suite.
+              A focused SEO + AIO visibility audit for modern discovery workflows — not a giant SEO suite.
             </div>
           </section>
 
