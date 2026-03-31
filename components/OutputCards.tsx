@@ -474,6 +474,20 @@ export function OutputCards({ audit, onCopySection }: OutputCardsProps) {
           </div>
         </div>
       </section>
+
+      <section className="rounded-3xl border border-amber-200/70 bg-white/95 p-5 shadow-[0_12px_30px_rgba(193,115,22,0.08)] sm:p-6">
+        <h4 className="text-base font-semibold tracking-tight text-zinc-900">Source appendix</h4>
+        <p className="mt-1 text-xs text-zinc-500">
+          Full reference list for inline citations used throughout this benchmark.
+        </p>
+        <ul className="mt-2 space-y-1.5">
+          {audit.sources_used.map((source) => (
+            <li key={`appendix-${source.source_id}`} className="rounded-xl bg-zinc-50 px-3 py-2.5 text-sm text-zinc-700">
+              <span className="font-semibold text-zinc-900">[{source.source_id}]</span> {compact(source.title, 120)} — {source.url} — {source.role}
+            </li>
+          ))}
+        </ul>
+      </section>
     </section>
   );
 }

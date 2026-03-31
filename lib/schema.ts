@@ -5,8 +5,9 @@ const EffortSchema = z.enum(["low", "medium", "high"]);
 const BasisSchema = z.enum(["observed", "inferred"]);
 const BenchmarkBasisSchema = z.enum(["provided", "detected", "inferred"]);
 const SourceRoleSchema = z.enum(["primary", "supporting", "competitor", "context"]);
+const NumericSourceIdSchema = z.string().regex(/^\d+$/);
 
-const SourceRefSchema = z.array(z.string().min(2).max(12)).min(1).max(4);
+const SourceRefSchema = z.array(NumericSourceIdSchema).min(1).max(4);
 
 export const AuditSchema = z.object({
   brand_summary: z
@@ -40,7 +41,7 @@ export const AuditSchema = z.object({
   sources_used: z
     .array(
       z.object({
-        source_id: z.string().min(2).max(12),
+        source_id: NumericSourceIdSchema,
         title: z.string().min(3).max(180),
         url: z.string().min(4).max(300),
         role: SourceRoleSchema,

@@ -126,8 +126,13 @@ function normalizeBenchmarkBasis(value: unknown): "provided" | "detected" | "inf
 function normalizeSourceId(value: unknown, fallback: string): string {
   const text = cleanText(String(value ?? ""));
   if (!text) return fallback;
-  const match = text.match(/^S\d+$/i);
-  if (match) return match[0].toUpperCase();
+
+  const numeric = text.match(/^\d+$/);
+  if (numeric) return numeric[0];
+
+  const legacy = text.match(/^S(\d+)$/i);
+  if (legacy?.[1]) return legacy[1];
+
   return fallback;
 }
 
@@ -137,7 +142,12 @@ function normalizeSourceIds(
   fallbackId: string,
 ): string[] {
   const ids = asArray(value)
-    .map((item) => cleanText(String(item ?? "")).toUpperCase())
+    .map((item) => {
+      const raw = cleanText(String(item ?? ""));
+      if (/^\d+$/.test(raw)) return raw;
+      const legacy = raw.match(/^S(\d+)$/i);
+      return legacy?.[1] ?? raw;
+    })
     .filter((id) => allowedIds.includes(id));
 
   const unique = [...new Set(ids)].slice(0, 4);
@@ -288,7 +298,7 @@ function buildFallbacks(context: AuditRepairContext) {
 
   const sourcesUsed = buildSourceCatalog(context.pages);
   const sourceIds = sourcesUsed.map((source) => source.source_id);
-  const primarySourceId = sourceIds[0] ?? "S1";
+  const primarySourceId = sourceIds[0] ?? "1";
 
   const benchmarkSeeds = detectBenchmarkSeeds(context);
 
@@ -547,7 +557,7 @@ export function repairAuditCandidate(
 
   const sources_used = normalizeSourcesUsed(source.sources_used, fallback.sourcesUsed, notes);
   const sourceIds = sources_used.map((item) => item.source_id);
-  const defaultSourceId = sourceIds[0] ?? "S1";
+  const defaultSourceId = sourceIds[0] ?? "1";
 
   const brand_summary = fitText(source.brand_summary, {
     min: 40,

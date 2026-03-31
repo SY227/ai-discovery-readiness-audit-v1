@@ -18,7 +18,7 @@ export function buildSourceCatalog(pages: PageDigest[]): SourceCatalogItem[] {
   if (pages.length === 0) {
     return [
       {
-        source_id: "S1",
+        source_id: "1",
         title: "Provided context",
         url: "user://provided-context",
         role: "context",
@@ -27,7 +27,7 @@ export function buildSourceCatalog(pages: PageDigest[]): SourceCatalogItem[] {
   }
 
   return pages.slice(0, 10).map((page, index) => ({
-    source_id: `S${index + 1}`,
+    source_id: String(index + 1),
     title: page.title?.slice(0, 180) || `Source ${index + 1}`,
     url: page.url,
     role: toRole(page.role),

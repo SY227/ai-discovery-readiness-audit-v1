@@ -50,7 +50,7 @@ Exact shape and constraints:
   - source_ids: 1-4 ids, each in sources_used
   - benchmark_note: 12-220 chars
 - sources_used: array of 1-10 items
-  - source_id: short ID like S1
+  - source_id: numeric string id like "1", "2", "3"
   - title: 3-180 chars
   - url: 4-300 chars
   - role: primary|supporting|competitor|context
@@ -164,6 +164,7 @@ Attribution rules:
 - Use basis=observed only when directly supported by sources_used.
 - Use basis=inferred when combining signals or relying on user context.
 - source_ids must reference source_id values present in sources_used.
+- render source_ids as numeric refs that map cleanly to [1], [2], [3] style.
 - For context-only claims, include the context source id.
 
 Focus on:
